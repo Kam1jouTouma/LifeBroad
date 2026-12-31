@@ -12,5 +12,26 @@ __pycache__/
 # Local Windows builds
 /bin/
 /build/
+/dist/
 *.obj
 *.o
+
+# Per-installation settings and local records, including redirected directories
+/LifeBroad.local.json
+.webview-*/
+/data/*
+!/data/.gitignore
+blacklist.json
+display_settings.json
+replay_settings.json
+screen_settings.json
+startup_settings.json
+runs.lock
+**/days/*.zip
+**/days/original/
+runs.csv
+totals.csv
+activity.csv
+audio.csv
+audio_input.csv
+screen.csv

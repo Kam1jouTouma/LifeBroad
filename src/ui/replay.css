@@ -1,0 +1,151 @@
+body:not(.replay) .replay-only,
+.replay .actions, .replay #settingsMode,
+.replay:not(.ready) :is(#listView, #scopeView),
+.replay.ready #replayMessage { display: none; }
+
+.replay header { padding: 12px 20px; gap: 16px; justify-content: flex-start; flex-wrap: wrap; }
+.replay header h1 { white-space: nowrap; }
+.replay button:disabled { cursor: default; }
+.replay button, .replay select { white-space: nowrap; font-size: 13px; }
+.replay select {
+    border: 1px solid #d2d3d5;
+    color: inherit;
+    font-family: inherit;
+    background: white;
+    padding: 0 6px;
+    border-radius: 6px;
+    height: 33px;
+    cursor: pointer;
+}
+.replay #replayDates, .replay #replayFilters, .replay #panelChoices, #replayControls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+#replayDates svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+}
+#replayDates button { padding: 8px; border-color: transparent; }
+#replayDay { font-size: 15px; font-weight: 600; padding-left: 10px; min-width: 134px; }
+#replayFilters { margin-left: auto; flex-wrap: wrap; }
+.replay #panelChoices { border: none; flex-wrap: wrap; gap: 5px; }
+.replay #panelChoices label {
+    display: flex;
+    border: 1px solid #e0e2e5;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 13px;
+    font-weight: 400;
+    color: #6d7177;
+    gap: 6px;
+}
+.replay #panelChoices label:has(:checked) { color: #22252a; background: #f3f4f5; border-color: #d9dcdf; }
+.replay #panelChoices label:has(:disabled) { cursor: default; }
+.replay #panelChoices span { display: none; }
+.replay #panelChoices input {
+    order: -1;
+    height: 8px;
+    width: 8px;
+    border: 1px solid #b5b9c0;
+    background: white;
+    padding: 0;
+}
+.replay #panelChoices input:checked { border-color: #25282b; background: #25282b; }
+.replay #panelChoices input::before { display: none; }
+.replay #panelChoices label:focus-within { outline: 2px solid #333; }
+.replay #showAll { border: none; color: #4f5459; padding-inline: 7px; }
+#replayMessage { margin: auto; color: #686e76; padding: 28px; }
+#replayInfo { padding: 0 20px; }
+#replaySummary {
+    display: grid;
+    grid-template-columns: auto auto auto auto minmax(0, 1fr);
+    align-items: center;
+    padding: 14px 0 12px;
+    border-bottom: 1px solid #eceeef;
+}
+#replaySummary > div { padding: 0 clamp(12px, 2.3vw, 40px); border-left: 1px solid #e5e6e7; }
+#replaySummary > div:first-child { padding-left: 0; border-left: none; }
+#replaySummary > div > span { color: #696e75; font-size: 12px; }
+#replaySummary strong { font-size: 20px; display: block; font-weight: 600; }
+#replaySummary #topApps { padding-right: 0; }
+#topApps ol {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    height: 30px;
+    padding: 0;
+    gap: clamp(8px, 2vw, 32px);
+    list-style: none;
+    color: #787d82;
+    font-size: 13px;
+}
+#topApps li { min-width: 0; color: #202124; display: flex; align-items: baseline; gap: 7px; }
+#topApps li span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+#topApps .app-time { color: #656a70; font-size: 12px; }
+#replayControls { padding: 10px 0 0; }
+#replayControls button { padding: 6px 9px; }
+#replayControls #playReplay { background: #24272b; border-color: #24272b; color: white; padding: 6px 13px; }
+#playReplay svg { fill: currentColor; width: 14px; height: 14px; }
+#replayControls #playReplay:hover { background: #43484f; }
+#replayTime { margin: 0 12px; font-size: 19px; font-weight: 600; }
+#replayTrack { position: relative; flex: 1; min-width: 0; padding: 0 7px; }
+#replayOverview { display: block; height: 16px; width: 100%; }
+#replayTrack > div { margin: 5px -7px 0; display: flex; justify-content: space-between; color: #696e74; font-size: 11px; }
+#replayPosition {
+    display: block;
+    appearance: none;
+    position: relative;
+    width: calc(100% + 14px);
+    height: 28px;
+    margin: -16px -7px -6px;
+    cursor: pointer;
+    background: transparent;
+}
+#replayPosition::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(to right, #292d32 var(--played), #dcdfe2 var(--played));
+    transform: translateY(6px);
+}
+#replayPosition::-webkit-slider-thumb {
+    appearance: none;
+    background: #22262b;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px white;
+}
+#replayNote { font-size: 12px; color: #6f6353; padding-top: 5px; }
+.replay main, .replay #scopeView { padding-top: 12px; }
+.replay th[aria-label="操作"] { display: none; }
+.replay table:not(#activity, #audio, #screenTable) td:last-child { padding: 7px; }
+.replay .lane-list:empty::after { content: "此时段无记录"; }
+.replay .scope-lanes { flex-basis: 74px; }
+.replay #focusLane { flex-basis: 70px; }
+.replay #rateLane { flex-basis: 144px; }
+.replay #audioLane { flex-basis: 116px; }
+.replay #screenLane { flex-basis: 69px; }
+@media (max-width: 1200px) {
+    #replayFilters { width: 100%; }
+    .replay header { gap: 8px 16px; }
+    .replay #views { margin-left: auto; }
+    #topApps ol { gap: 10px; }
+    #topApps li { display: block; }
+    #topApps li span { display: block; }
+    #replaySummary > div { padding-inline: 12px; }
+}
+@media (max-width: 920px) {
+    #replayTrack span { display: none; }
+    #replaySummary strong { font-size: 16px; }
+    #topApps ol { font-size: 12px; }
+    #topApps .app-time { font-size: 11px; }
+    #replaySummary > div { padding-inline: 9px; }
+    .replay #panelChoices label { padding-inline: 6px; }
+}

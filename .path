@@ -1,0 +1,28 @@
+[paths]
+src = src
+c = ${src}/c
+python = ${src}/python
+ui = ${src}/ui
+ui_index = ${ui}/index.html
+ui_icon = ${ui}/LifeBroad.ico
+ui_start = ${ui}/start.py
+
+storage_settings = LifeBroad.local.json
+data = data
+days = ${data}/days
+blacklist = ${data}/blacklist.json
+display_settings = ${data}/display_settings.json
+replay_settings = ${data}/replay_settings.json
+startup_settings = ${data}/startup_settings.json
+screen_settings = ${data}/screen_settings.json
+runs = ${data}/runs.csv
+totals = ${data}/totals.csv
+activity = ${data}/activity.csv
+audio = ${data}/audio.csv
+audio_input = ${data}/audio_input.csv
+screen = ${data}/screen.csv
+
+bin = bin
+build = build
+process_tree_dll = ${bin}/ProcessTree.dll
+audio_meter_dll = ${bin}/AudioMeter.dll

@@ -1,0 +1,31 @@
+LifeBroad Windows portable release
+Third-party notices
+
+Microsoft Edge WebView2 SDK (Microsoft.Web.WebView2 1.0.3856.49)
+
+The release includes Microsoft.Web.WebView2.Core.dll,
+Microsoft.Web.WebView2.WinForms.dll, and WebView2Loader.dll from the SDK,
+as distributed with pywebview. The Microsoft license and notices are
+reproduced from the matching NuGet package in the following files.
+
+  licenses/Microsoft.Web.WebView2-LICENSE.txt
+  licenses/Microsoft.Web.WebView2-NOTICE.txt
+
+SDK package
+  https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3856.49
+SDK license
+  https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3856.49/License
+
+proxy_tools 0.1.0
+
+This library is included through pywebview. Its code was extracted from
+Werkzeug and identifies a BSD license. The upstream license, which carries
+the copyright notices for Armin Ronacher and Jonathan Tushman, is reproduced
+in licenses/proxy_tools-LICENSE.txt. The PyPI release metadata labels the
+package MIT, while the module in that release retains its BSD notice and
+refers to the upstream LICENSE.
+
+Released package
+  https://pypi.org/project/proxy-tools/0.1.0/
+Upstream BSD license
+  https://github.com/jtushman/proxy_tools/blob/ccd35a569b95bec271a59890780c7821756c548a/LICENSE.txt

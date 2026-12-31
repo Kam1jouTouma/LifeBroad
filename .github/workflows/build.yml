@@ -1,0 +1,46 @@
+name: Windows x64 release packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Prepare x64 GCC and Python
+        shell: pwsh
+        run: |
+          if (!(Get-Command gcc -ErrorAction SilentlyContinue)) {
+            choco install mingw -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          gcc -dumpmachine
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne ("v" + (Get-Content VERSION -Raw).Trim())) {
+            throw "Tag and VERSION must match."
+          }
+          python -m pip install -r requirements-build.txt
+      - name: Test and build in a clean directory
+        run: python scripts/build_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeBroad-windows-x64
+          path: dist/v*/*
+          if-no-files-found: error
