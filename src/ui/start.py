@@ -26,6 +26,30 @@ from screen_grid import previewScreen
 from storage_settings import getStorageSettings, saveStorageDirectory
 
 
+def allowWebViewCache(cache: str) -> None:
+    # 提权后临时目录的所有者可能是 Administrators，普通权限的 WebView2 无法使用 OWNER RIGHTS。
+    # 只给当前账号补上本次缓存及其子项的修改权限，不改变存档目录的权限。
+    if not admin_restart.isAdmin():
+        return
+    from System import NotSupportedException, UnauthorizedAccessException
+    from System.IO import DirectoryInfo, IOException
+    from System.Security.AccessControl import (AccessControlType, FileSystemAccessRule, FileSystemRights,
+                                               InheritanceFlags, PropagationFlags)
+    from System.Security.Principal import WindowsIdentity
+
+    try:
+        directory = DirectoryInfo(cache)
+        security = directory.GetAccessControl()
+        inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit
+        with WindowsIdentity.GetCurrent() as identity:
+            security.AddAccessRule(FileSystemAccessRule(
+                identity.User, FileSystemRights.Modify, inherit, PropagationFlags(0), AccessControlType.Allow))
+        directory.SetAccessControl(security)
+    except (NotSupportedException, UnauthorizedAccessException, IOException) as error:
+        # 部分便携存储不支持 Windows 文件权限，仍可直接启动 WebView2。
+        logging.warning("无法设置 WebView2 临时目录权限：%s", error)
+
+
 def retryCacheCleanup(cache: Path) -> None:
     # 退出时 WebView2 的子进程偶尔还占用日志文件。只重试清理本次创建的临时目录。
     for delay in (0.1, 0.3, 0.6, 1.0):
@@ -38,9 +62,10 @@ def retryCacheCleanup(cache: Path) -> None:
 
 
 def main(startupNotice: str = "") -> None:
-    log = RunLog()
     stopped = Event()
     saved = Event()
+    # pywebview 可能在采样线程启动前就退出。只有抢到这把锁的一方负责关闭 RunLog。
+    logOwner = Lock()
     window = webview.create_window("LifeBroad", str(getPath("ui_index")), width=1440, height=800, text_select=True)
     mini = None
     replay = None
@@ -48,6 +73,21 @@ def main(startupNotice: str = "") -> None:
     replayLock = Lock()
     restartLock = Lock()
     restartSignal = None
+    startupError = ""
+
+    def onWebViewReady(sender, args) -> None:
+        nonlocal startupError
+        # 超时或手动关闭时控件还会回报 E_ABORT，保留最先触发退出的原因。
+        if not args.IsSuccess and not stopped.is_set():
+            code = args.InitializationException.HResult & 0xffffffff
+            startupError = (f"WebView2 初始化失败（0x{code:08X}）。\n"
+                            "请检查当前账号对缓存目录的读写权限和 WebView2 运行时。")
+            stopped.set()
+
+    def watchWebView() -> None:
+        # pywebview 只打印初始化错误，不会触发 loaded。此时由采样线程正常释放存档锁并关闭空白窗口。
+        if webview.renderer == "edgechromium":
+            window.native.webview.CoreWebView2InitializationCompleted += onWebViewReady
 
     def getBlacklist() -> dict:
         return log.blacklist.entries()
@@ -177,11 +217,19 @@ def main(startupNotice: str = "") -> None:
         return False
 
     def monitor() -> None:
+        nonlocal startupError
+        if not logOwner.acquire(blocking=False):
+            return
+        sampling = False
         try:
+            deadline = time.monotonic() + 60
             while not stopped.is_set() and not window.events.loaded.wait(0.1):
-                pass
+                if time.monotonic() >= deadline and not stopped.is_set():
+                    startupError = "LifeBroad 界面加载超时，未开始记录。请检查 WebView2 运行时和缓存目录权限。"
+                    stopped.set()
             if not stopped.is_set():
                 previous = program.getProcessTree()
+                sampling = True
                 log.startInput()
                 log.startAudio()
                 log.startScreen()
@@ -191,7 +239,10 @@ def main(startupNotice: str = "") -> None:
         finally:
             while True:
                 try:
-                    log.close()
+                    if sampling or restartSignal is not None:
+                        log.close()
+                    else:
+                        log.cancelStartup()
                     break
                 except OSError:
                     logging.exception("关闭前存档失败")
@@ -210,11 +261,21 @@ def main(startupNotice: str = "") -> None:
                     replay.destroy()
             window.destroy()
 
+    window.events.before_show += watchWebView
     window.events.closing += onClosing
-    # WebView2 退出时会清理整个私有缓存目录，这里必须传入独立的临时目录。
-    with tempfile.TemporaryDirectory(prefix=".webview-", dir=getPath("data"), ignore_cleanup_errors=True) as cache:
-        webview.start(monitor, storage_path=cache, icon=str(getPath("ui_icon")))
+    log = RunLog()
+    try:
+        # WebView2 退出时会清理整个私有缓存目录，这里必须传入独立的临时目录。
+        with tempfile.TemporaryDirectory(prefix=".webview-", dir=getPath("data"), ignore_cleanup_errors=True) as cache:
+            allowWebViewCache(cache)
+            webview.start(monitor, storage_path=cache, icon=str(getPath("ui_icon")))
+    finally:
+        stopped.set()
+        if logOwner.acquire(blocking=False):
+            log.cancelStartup()
     retryCacheCleanup(Path(cache))
+    if startupError:
+        raise webview.WebViewException(startupError)
 
 
 def launch(args: list[str]) -> int:
@@ -242,6 +303,10 @@ def launch(args: list[str]) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(launch(sys.argv[1:]))
+    except webview.WebViewException as error:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, str(error), "LifeBroad 界面启动失败", 0x10)
+        sys.exit(1)
     except (OSError, RuntimeError, ValueError) as error:
         if not getattr(sys, "frozen", False):
             raise

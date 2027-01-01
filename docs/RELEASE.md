@@ -1,12 +1,17 @@
-# LifeBroad v1.0.0
+# LifeBroad v1.0.1
 
-Windows x64 本地活动记录与每日回放工具。项目采用 [MIT 许可证](https://github.com/Kam1jouTouma/LifeBroad/blob/v1.0.0/LICENSE) 开源。
+Windows x64 本地活动记录与每日回放工具。项目采用 [MIT 许可证](https://github.com/Kam1jouTouma/LifeBroad/blob/v1.0.1/LICENSE) 开源。
+
+## 本次修复
+
+- 修复以管理员身份启动时，WebView2 可能因无法读写临时缓存而报错或显示空白窗口的问题。程序只为当前账号补充本次缓存目录及其子项的修改权限，保留原有存档目录权限。
+- 主窗口初始化失败时显示错误码。若界面在 60 秒内仍未加载，程序会提示超时并释放存档锁。未开始采样的失败会话不会生成空白日期包。
 
 ## 下载与启动
 
-- 普通用户下载 `LifeBroad-v1.0.0-windows-x64.zip`，完整解压到有写入权限的文件夹，双击 `LifeBroad.exe`。请保留旁边的 `_internal` 目录。
+- 普通用户下载 `LifeBroad-v1.0.1-windows-x64.zip`，完整解压到有写入权限的文件夹，双击 `LifeBroad.exe`。请保留旁边的 `_internal` 目录。
 - 需要 Windows 10/11 x64 和 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。便携版已包含 Python、界面和两份本地监测 DLL。
-- 开发者下载 `LifeBroad-v1.0.0-source.zip`。下载后可用 PowerShell 的 `Get-FileHash` 对照 `SHA256SUMS.txt` 校验压缩包。
+- 开发者下载 `LifeBroad-v1.0.1-source.zip`。下载后可用 PowerShell 的 `Get-FileHash` 对照 `SHA256SUMS.txt` 校验压缩包。
 
 ## 功能
 

@@ -255,6 +255,11 @@ class RunLog:
         except OSError:
             logging.exception("定时存档失败，记录仍保留在内存中")
 
+    def cancelStartup(self) -> None:
+        # 界面初始化失败，采样尚未启动。释放存档锁，不创建或改写当天的日期包。
+        self.writer.shutdown(wait=True)
+        self.lock.close()
+
     def close(self) -> None:
         with self.guard:
             if self.finalRows is None:

@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -10,6 +11,7 @@ from project_paths import getPath
 
 sys.path.insert(0, str(getPath("ui")))
 import start
+import records
 from webview.event import Event
 
 admin = start.admin_restart
@@ -98,8 +100,106 @@ class AdminRestartTests(unittest.TestCase):
         with patch.object(admin, "isAdmin", return_value=False):
             self.assertFalse(admin.waitForSave(os.getpid(), "abc"))
 
+    def test_admin_cache_grants_only_current_account_and_inherits_to_children(self):
+        from System.IO import DirectoryInfo
+        from System.Security.AccessControl import (AccessControlSections, AccessControlType, FileSystemRights,
+                                                   InheritanceFlags)
+        from System.Security.Principal import SecurityIdentifier, WindowsIdentity
+
+        def access(path):
+            return DirectoryInfo(path).GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access)
+
+        def rules(path):
+            return DirectoryInfo(path).GetAccessControl().GetAccessRules(True, False, SecurityIdentifier)
+
+        getPath("build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=getPath("build")) as data, \
+                tempfile.TemporaryDirectory(dir=data, prefix=".webview-") as cache, \
+                WindowsIdentity.GetCurrent() as identity:
+            parent = access(data)
+            original = access(cache)
+            before = {rule.IdentityReference.Value for rule in rules(cache)}
+            with patch.object(admin, "isAdmin", return_value=False):
+                start.allowWebViewCache(cache)
+            self.assertEqual(access(cache), original)
+            with patch.object(admin, "isAdmin", return_value=True):
+                start.allowWebViewCache(cache)
+            self.assertEqual(access(data), parent)
+            updated = rules(cache)
+            self.assertEqual({rule.IdentityReference.Value for rule in updated}, before | {identity.User.Value})
+            account = [rule for rule in updated if rule.IdentityReference == identity.User]
+            self.assertEqual(len(account), 1)
+            self.assertEqual(account[0].AccessControlType, AccessControlType.Allow)
+            inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit
+            self.assertEqual(account[0].InheritanceFlags, inherit)
+            self.assertEqual(account[0].FileSystemRights & FileSystemRights.Modify, FileSystemRights.Modify)
+
+    def checkInterruptedStartup(self, reason, message=None):
+        window = Mock()
+        window.events.before_show = Event(window, should_lock=True)
+        window.events.closing = Event(window, should_lock=True)
+        control = window.native.webview
+        control.CoreWebView2InitializationCompleted = Event(window, should_lock=True)
+        window.events.loaded.wait.return_value = False
+
+        def failed(code):
+            args = Mock(IsSuccess=False, InitializationException=Mock(HResult=code))
+            control.CoreWebView2InitializationCompleted.set(control, args)
+
+        window.destroy.side_effect = lambda: failed(-2147467260)  # E_ABORT
+
+        def fail(monitor, storage_path, icon):
+            if reason == "backend":
+                raise start.webview.WebViewException("后端启动失败")
+            window.events.before_show.set()
+            if reason == "controller":
+                failed(-2147418113)  # E_UNEXPECTED
+            elif reason == "close":
+                self.assertTrue(window.events.closing.set())
+            with patch.object(start.time, "monotonic", side_effect=[0, 61]):
+                monitor()
+
+        getPath("build").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=getPath("build")) as data, \
+             patch.object(start, "getPath", side_effect=lambda key: Path(data) if key == "data" else getPath(key)), \
+             patch.object(records, "getPath", side_effect=lambda key: Path(data) / getPath(key).name), \
+             patch.object(start.program, "getProcessTree") as sample, \
+             patch.object(start.webview, "renderer", "edgechromium", create=True), \
+             patch.object(start.webview, "create_window", return_value=window), \
+             patch.object(start.webview, "start", side_effect=fail):
+            try:
+                start.main()
+            except start.webview.WebViewException as error:
+                # 错误框仍持有异常回溯时，存档锁就应当已经释放。
+                self.assertFalse((Path(data) / "runs.lock").exists())
+                self.assertIsNotNone(message)
+                self.assertRegex(str(error), message)
+            else:
+                self.assertIsNone(message)
+            self.assertFalse((Path(data) / "runs.lock").exists())
+            self.assertFalse(list((Path(data) / "days").glob("*.zip")))
+            self.assertFalse(list(Path(data).glob(".webview-*")))
+        sample.assert_not_called()
+        if reason == "backend":
+            window.destroy.assert_not_called()
+        else:
+            window.destroy.assert_called_once()
+
+    def test_failed_controller_stops_before_sampling_and_reports_hresult(self):
+        self.checkInterruptedStartup("controller", "0x8000FFFF")
+
+    def test_unresponsive_startup_releases_lock_and_reports_timeout(self):
+        self.checkInterruptedStartup("timeout", "加载超时")
+
+    def test_close_during_startup_skips_empty_archive_and_abort_error(self):
+        self.checkInterruptedStartup("close")
+
+    def test_backend_failure_before_monitor_releases_lock(self):
+        self.checkInterruptedStartup("backend", "后端启动失败")
+
     def test_save_failure_holds_handover_until_retry(self):
         window = Mock()
+        window.events.before_show = Event(window, should_lock=True)
         window.events.closing = Event(window, should_lock=True)
         api = {}
         window.expose.side_effect = lambda *funcs: api.update({f.__name__: f for f in funcs})

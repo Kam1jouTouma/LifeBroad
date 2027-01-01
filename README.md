@@ -8,7 +8,7 @@
 
 ## 开始使用
 
-1. 从 Releases 下载 `LifeBroad-v1.0.0-windows-x64.zip`，完整解压到有写入权限的目录。
+1. 从 Releases 下载 `LifeBroad-v1.0.1-windows-x64.zip`，完整解压到有写入权限的目录。
 2. 双击 `LifeBroad.exe`。保留旁边的 `_internal` 文件夹。便携版已包含 Python 和两份监测 DLL。
 3. 在“列表”和“波形”间切换，或打开置顶小窗。点击“回放”选择日期，查看前台时长排名、按键与点击次数，支持 1 至 300 倍速播放。
 
@@ -56,7 +56,7 @@ gcc -std=c11 -O2 -shared -o bin/AudioMeter.dll src/c/AudioMeter.c -lole32
 .\.venv\Scripts\python.exe scripts/build_release.py
 ```
 
-结果位于 `dist/v1.0.0/`，包括便携版、源码压缩包、`SHA256SUMS.txt` 和发布说明。可用 `Get-FileHash .\dist\v1.0.0\*.zip -Algorithm SHA256` 核对。项目的 [GitHub Actions 工作流](.github/workflows/build.yml) 支持手动构建、拉取请求检查和版本标签构建，仅上传构建产物。
+结果位于 `dist/v1.0.1/`，包括便携版、源码压缩包、`SHA256SUMS.txt` 和发布说明。可用 `Get-FileHash .\dist\v1.0.1\*.zip -Algorithm SHA256` 核对。项目的 [GitHub Actions 工作流](.github/workflows/build.yml) 支持手动构建、拉取请求检查和版本标签构建，仅上传构建产物。
 
 ## 开源许可
 

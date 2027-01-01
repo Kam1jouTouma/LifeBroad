@@ -1,4 +1,4 @@
-LifeBroad  1.0.0  |  Windows x64
+LifeBroad  1.0.1  |  Windows x64
 
 1. 将压缩包完整解压到自己有写入权限的目录。保留 _internal 文件夹，双击 LifeBroad.exe。
 2. 启动即开始记录。已有进程和窗口作为基准，后续新出现的对象才进入列表。关闭主窗口时自动存档。
